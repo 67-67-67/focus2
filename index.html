@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fokus-Protokoll · 64 Sekunden</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg: #060907;
+    --bg-soft: #0c1210;
+    --panel: rgba(255,255,255,0.03);
+    --panel-border: rgba(255,255,255,0.07);
+    --text: #e9efec;
+    --text-dim: #869a92;
+    --accent: #79ffcb;
+    --accent-dim: rgba(121,255,203,0.14);
+    --amber: #ffc46b;
+    --amber-dim: rgba(255,196,107,0.12);
+    --ring-track: rgba(255,255,255,0.06);
+    --ease: cubic-bezier(.65,.05,.36,1);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html,body{
+    height:100%;
+    background: radial-gradient(120% 120% at 50% 0%, var(--bg-soft) 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+  }
+
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+  }
+
+  /* ambient drifting glow */
+  .ambient{
+    position:fixed;
+    inset:-20%;
+    background:
+      radial-gradient(38% 30% at 20% 20%, var(--accent-dim), transparent 60%),
+      radial-gradient(30% 24% at 85% 75%, var(--amber-dim), transparent 60%);
+    filter: blur(40px);
+    animation: drift 26s ease-in-out infinite alternate;
+    pointer-events:none;
+    z-index:0;
+  }
+  @keyframes drift{
+    0%{ transform: translate(0,0) scale(1); }
+    100%{ transform: translate(3%, -4%) scale(1.08); }
+  }
+
+  .stage{
+    position:relative;
+    z-index:1;
+    width:min(92vw, 480px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+  }
+
+  .screen{
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+    animation: rise .6s var(--ease) both;
+  }
+  .screen.active{ display:flex; }
+
+  @keyframes rise{
+    from{ opacity:0; transform: translateY(14px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color: var(--accent);
+    margin-bottom:18px;
+    opacity:.9;
+  }
+
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size: clamp(26px, 5vw, 34px);
+    line-height:1.25;
+    letter-spacing:-.01em;
+    margin-bottom:14px;
+  }
+
+  p.lead{
+    color: var(--text-dim);
+    font-size:15px;
+    line-height:1.6;
+    max-width:38ch;
+    margin-bottom:30px;
+  }
+
+  .tips{
+    width:100%;
+    border:1px solid var(--panel-border);
+    background: var(--panel);
+    border-radius:14px;
+    padding:16px 18px;
+    margin-bottom:34px;
+    text-align:left;
+  }
+  .tips .tip-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color: var(--amber);
+    margin-bottom:10px;
+  }
+  .tips ul{ list-style:none; }
+  .tips li{
+    font-size:13.5px;
+    color: var(--text-dim);
+    padding-left:16px;
+    position:relative;
+    line-height:1.5;
+  }
+  .tips li + li{ margin-top:7px; }
+  .tips li::before{
+    content:'—';
+    position:absolute;
+    left:0;
+    color: var(--amber);
+  }
+
+  button{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:.01em;
+    border:none;
+    cursor:pointer;
+    border-radius:100px;
+    padding:15px 34px;
+    background: var(--accent);
+    color:#03110b;
+    transition: transform .25s var(--ease), box-shadow .25s var(--ease), opacity .25s;
+    box-shadow: 0 0 0 0 rgba(121,255,203,0);
+  }
+  button:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px -6px rgba(121,255,203,.45);
+  }
+  button:active{ transform: translateY(0); }
+  button:focus-visible{
+    outline: 2px solid var(--amber);
+    outline-offset: 3px;
+  }
+  button.ghost{
+    background:transparent;
+    color: var(--text-dim);
+    border:1px solid var(--panel-border);
+    box-shadow:none;
+    padding:12px 26px;
+    font-size:13px;
+    margin-top:18px;
+  }
+  button.ghost:hover{ color:var(--text); box-shadow:none; transform:none; }
+
+  /* --- Dial (signature element) --- */
+  .dial-wrap{
+    position:relative;
+    width:260px;
+    height:260px;
+    margin-bottom:30px;
+  }
+  svg.ring{
+    position:absolute;
+    inset:0;
+    transform: rotate(-90deg);
+  }
+  .ring-track{
+    fill:none;
+    stroke: var(--ring-track);
+    stroke-width:2;
+  }
+  .ring-progress{
+    fill:none;
+    stroke: var(--accent);
+    stroke-width:2;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.2s linear;
+  }
+  .tick{
+    fill: var(--text-dim);
+    opacity:.5;
+  }
+
+  .orb{
+    position:absolute;
+    top:50%; left:50%;
+    width:132px; height:132px;
+    margin:-66px 0 0 -66px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, rgba(121,255,203,0.35), rgba(121,255,203,0.05) 60%, transparent 70%);
+    border:1px solid rgba(121,255,203,0.35);
+    box-shadow: 0 0 40px -6px rgba(121,255,203,.35), inset 0 0 30px rgba(121,255,203,.12);
+    transform: scale(1);
+    transition: transform 4s var(--ease), box-shadow 4s var(--ease);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .orb-core{
+    width:8px; height:8px;
+    border-radius:50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px 2px var(--accent);
+  }
+
+  .phase-label{
+    font-family:'Space Grotesk', sans-serif;
+    font-size:19px;
+    font-weight:600;
+    letter-spacing:.02em;
+    margin-bottom:6px;
+    min-height:26px;
+  }
+  .phase-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color: var(--text-dim);
+    letter-spacing:.1em;
+    margin-bottom:8px;
+  }
+  .cycle-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color: var(--text-dim);
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    opacity:.7;
+  }
+
+  /* done screen */
+  .check{
+    width:52px; height:52px;
+    border-radius:50%;
+    border:1px solid var(--accent);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:22px;
+    box-shadow: 0 0 30px -4px rgba(121,255,203,.4);
+  }
+  .check svg{ width:22px; height:22px; }
+
+  .fade-out{
+    animation: fadeAway .8s var(--ease) forwards;
+  }
+  @keyframes fadeAway{
+    to{ opacity:0; transform: translateY(-10px); }
+  }
+
+  .quiet{
+    position:fixed; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--bg);
+    opacity:0;
+    pointer-events:none;
+    transition: opacity 1s var(--ease);
+    z-index:5;
+  }
+  .quiet.show{ opacity:1; pointer-events:all; }
+  .quiet span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color: var(--text-dim);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .ambient{ animation:none; }
+    .orb{ transition: opacity 1.5s ease; }
+    .screen{ animation:none; }
+  }
+
+  @media (max-width:420px){
+    .dial-wrap{ width:220px; height:220px; }
+    .orb{ width:112px; height:112px; margin:-56px 0 0 -56px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient"></div>
+
+<div class="stage">
+
+  <!-- SCREEN 1: INTRO -->
+  <section class="screen active" id="screen-intro">
+    <div class="eyebrow">Fokus-Protokoll · 64 Sekunden</div>
+    <h1>Kalibriere dein Gehirn, bevor du lernst.</h1>
+    <p class="lead">Vier Atemzyklen nach dem Box-Breathing-Prinzip senken deinen Erregungspegel und schalten den präfrontalen Kortex – den Teil deines Gehirns, der für Konzentration zuständig ist – aktiv frei.</p>
+
+    <div class="tips">
+      <div class="tip-label">Vor dem Start</div>
+      <ul>
+        <li>Handy außer Reichweite legen, Lautlos-Modus an.</li>
+        <li>Nur ein Fenster offen: das, mit dem du lernst.</li>
+      </ul>
+    </div>
+
+    <button id="btn-start">Protokoll starten</button>
+  </section>
+
+  <!-- SCREEN 2: EXERCISE -->
+  <section class="screen" id="screen-exercise">
+    <div class="dial-wrap">
+      <svg class="ring" viewBox="0 0 260 260">
+        <circle class="ring-track" cx="130" cy="130" r="118"></circle>
+        <circle class="ring-progress" id="ring-progress" cx="130" cy="130" r="118"></circle>
+        <!-- 4 tick marks, one per cycle -->
+        <g id="ticks"></g>
+      </svg>
+      <div class="orb" id="orb"><div class="orb-core"></div></div>
+    </div>
+    <div class="phase-label" id="phase-label">Bereit</div>
+    <div class="phase-meta" id="phase-meta">&nbsp;</div>
+    <div class="cycle-count" id="cycle-count">Zyklus 1 / 4</div>
+  </section>
+
+  <!-- SCREEN 3: DONE -->
+  <section class="screen" id="screen-done">
+    <div class="check">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#79ffcb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </div>
+    <div class="eyebrow">Kalibrierung abgeschlossen</div>
+    <h1 id="done-message">Dein Kopf ist bereit. Leg jetzt los.</h1>
+    <p class="lead">Der erste Gedanke gehört bereits deinem Lernstoff — nicht mehr diesem Bildschirm.</p>
+    <button id="btn-begin">Lernsession beginnen</button>
+  </section>
+
+</div>
+
+<div class="quiet" id="quiet-screen">
+  <span>Viel Erfolg</span>
+</div>
+
+<script>
+(function(){
+  const screens = {
+    intro: document.getElementById('screen-intro'),
+    exercise: document.getElementById('screen-exercise'),
+    done: document.getElementById('screen-done'),
+  };
+
+  function showScreen(name){
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  // --- Ring setup ---
+  const RADIUS = 118;
+  const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+  const ringEl = document.getElementById('ring-progress');
+  ringEl.style.strokeDasharray = CIRCUMFERENCE;
+  ringEl.style.strokeDashoffset = CIRCUMFERENCE;
+
+  // 4 tick marks at cycle boundaries (every 90deg)
+  const ticksGroup = document.getElementById('ticks');
+  for (let i = 0; i < 4; i++){
+    const angle = (i * 90) * Math.PI / 180;
+    const cx = 130 + RADIUS * Math.cos(angle);
+    const cy = 130 + RADIUS * Math.sin(angle);
+    const tick = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    tick.setAttribute('cx', cx);
+    tick.setAttribute('cy', cy);
+    tick.setAttribute('r', 2.5);
+    tick.setAttribute('class', 'tick');
+    ticksGroup.appendChild(tick);
+  }
+
+  // --- Breathing protocol: box breathing, 4 cycles, 4s per phase = 64s total ---
+  const PHASE_DUR = 4; // seconds
+  const CYCLES = 4;
+  const TOTAL = PHASE_DUR * 4 * CYCLES; // 64s
+
+  const phases = [
+    { name: 'Einatmen',  meta: '4 Sekunden lang · durch die Nase', scale: 1.18 },
+    { name: 'Halten',    meta: 'Luft anhalten · Körper entspannt', scale: 1.18 },
+    { name: 'Ausatmen',  meta: '4 Sekunden lang · durch den Mund', scale: 0.82 },
+    { name: 'Halten',    meta: 'Kurz pausieren, bevor es weitergeht', scale: 0.82 },
+  ];
+
+  const orb = document.getElementById('orb');
+  const phaseLabel = document.getElementById('phase-label');
+  const phaseMeta = document.getElementById('phase-meta');
+  const cycleCount = document.getElementById('cycle-count');
+
+  let elapsed = 0;
+  let rafId = null;
+  let startTime = null;
+  let running = false;
+
+  function tickRing(timestamp){
+    if (!startTime) startTime = timestamp;
+    elapsed = (timestamp - startTime) / 1000;
+    const progress = Math.min(elapsed / TOTAL, 1);
+    ringEl.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+
+    if (progress < 1 && running){
+      rafId = requestAnimationFrame(tickRing);
+    } else if (progress >= 1){
+      finishExercise();
+    }
+  }
+
+  function runPhase(cycleIndex, phaseIndex){
+    if (!running) return;
+
+    const phase = phases[phaseIndex];
+    orb.style.transitionDuration = PHASE_DUR + 's';
+    orb.style.transform = 'scale(' + phase.scale + ')';
+    phaseLabel.textContent = phase.name;
+    phaseMeta.textContent = phase.meta;
+    cycleCount.textContent = 'Zyklus ' + (cycleIndex + 1) + ' / ' + CYCLES;
+
+    setTimeout(() => {
+      if (!running) return;
+      let nextPhase = phaseIndex + 1;
+      let nextCycle = cycleIndex;
+      if (nextPhase >= phases.length){
+        nextPhase = 0;
+        nextCycle += 1;
+      }
+      if (nextCycle >= CYCLES){
+        // exercise loop complete — ring animation drives the final transition
+        return;
+      }
+      runPhase(nextCycle, nextPhase);
+    }, PHASE_DUR * 1000);
+  }
+
+  function startExercise(){
+    showScreen('exercise');
+    running = true;
+    startTime = null;
+    rafId = requestAnimationFrame(tickRing);
+    runPhase(0, 0);
+  }
+
+  const messages = [
+    'Dein Kopf ist bereit. Leg jetzt los.',
+    'Ruhiger Atem, klarer Kopf. Zeit für den Stoff.',
+    'Fokus aktiviert. Der Bildschirm hat jetzt Pause.',
+  ];
+
+  function finishExercise(){
+    running = false;
+    cancelAnimationFrame(rafId);
+    document.getElementById('done-message').textContent =
+      messages[Math.floor(Math.random() * messages.length)];
+    setTimeout(() => showScreen('done'), 300);
+  }
+
+  document.getElementById('btn-start').addEventListener('click', startExercise);
+
+  document.getElementById('btn-begin').addEventListener('click', () => {
+    document.querySelector('.stage').classList.add('fade-out');
+    setTimeout(() => {
+      document.getElementById('quiet-screen').classList.add('show');
+    }, 600);
+  });
+})();
+</script>
+
+</body>
+</html>
